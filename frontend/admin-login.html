@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — Resolve</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body {
+      background: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(201,168,76,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -200px; right: -200px;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(106,139,168,0.05) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .admin-login-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-xl);
+      padding: var(--space-2xl) var(--space-2xl) var(--space-xl);
+      width: 100%;
+      max-width: 400px;
+      position: relative;
+      z-index: 1;
+      backdrop-filter: blur(20px);
+    }
+
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(201,168,76,0.1);
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: var(--radius-full);
+      padding: 5px 14px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: var(--space-xl);
+    }
+
+    .admin-title {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 300;
+      color: var(--white);
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .admin-sub {
+      font-size: 14px;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .admin-form { display: flex; flex-direction: column; gap: var(--space-md); }
+
+    .admin-input {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--white);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 14px;
+      width: 100%;
+      outline: none;
+      font-family: var(--font-body);
+      transition: all var(--trans-fast);
+    }
+
+    .admin-input::placeholder { color: rgba(255,255,255,0.2); }
+
+    .admin-input:focus {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.05);
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.08);
+    }
+
+    .admin-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: var(--space-xs);
+    }
+
+    .admin-error {
+      background: rgba(201,122,106,0.1);
+      border: 1px solid rgba(201,122,106,0.2);
+      color: var(--rose);
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+
+    .admin-error.show { display: block; }
+
+    .admin-cta {
+      background: var(--gold);
+      color: var(--ink);
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: all var(--trans-mid);
+      margin-top: var(--space-sm);
+    }
+
+    .admin-cta:hover {
+      background: var(--gold-light);
+      box-shadow: var(--shadow-gold);
+      transform: translateY(-1px);
+    }
+
+    .admin-demo-box {
+      margin-top: var(--space-xl);
+      padding: var(--space-md);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      color: rgba(255,255,255,0.3);
+      line-height: 1.8;
+    }
+
+    .admin-footer {
+      text-align: center;
+      margin-top: var(--space-lg);
+    }
+
+    .admin-footer a {
+      font-size: 12px;
+      color: rgba(255,255,255,0.25);
+      transition: color var(--trans-fast);
+    }
+
+    .admin-footer a:hover { color: rgba(255,255,255,0.5); }
+  </style>
+</head>
+<body>
+  <div class="admin-login-card">
+    <!-- Logo -->
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;margin-bottom:var(--space-2xl);">
+      <div class="nav-logo-mark" style="background:var(--gold);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+      </div>
+      <span style="font-family:var(--font-display);font-size:18px;color:var(--white);">Resolve</span>
+    </a>
+
+    <div class="admin-badge">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+      Admin Portal
+    </div>
+
+    <h1 class="admin-title">Admin<br>Sign In</h1>
+    <p class="admin-sub">Restricted access — authorised personnel only</p>
+
+    <div class="admin-error" id="admin-error"></div>
+
+    <div class="admin-form">
+      <div>
+        <div class="admin-label">Email Address</div>
+        <input type="email" id="a-email" class="admin-input" placeholder="admin@resolve.io">
+      </div>
+      <div>
+        <div class="admin-label">Password</div>
+        <input type="password" id="a-password" class="admin-input" placeholder="Admin password">
+      </div>
+      <button class="admin-cta" onclick="handleAdminLogin()">
+        Access Dashboard →
+      </button>
+    </div>
+
+    <div class="admin-demo-box">
+      <strong style="color:rgba(255,255,255,0.45);">Demo credentials</strong><br>
+      📧 admin@resolve.io<br>
+      🔑 admin123
+    </div>
+
+    <div class="admin-footer">
+      <a href="user-login.html">← User login</a>
+      &nbsp;&nbsp;•&nbsp;&nbsp;
+      <a href="index.html">Home</a>
+    </div>
+  </div>
+
+<script src="app.js"></script>
+<script>
+  if (getAdminSession()) window.location.href = 'admin-dashboard.html';
+
+  function handleAdminLogin() {
+    const email = document.getElementById('a-email').value.trim();
+    const password = document.getElementById('a-password').value;
+    const errorEl = document.getElementById('admin-error');
+
+    if (!email || !password) {
+      errorEl.textContent = 'Please enter your credentials.';
+      errorEl.classList.add('show'); return;
+    }
+
+    const result = loginAdmin(email, password);
+    if (result.success) {
+      showToast('Welcome back, Admin');
+      setTimeout(() => window.location.href = 'admin-dashboard.html', 500);
+    } else {
+      errorEl.textContent = result.error;
+      errorEl.classList.add('show');
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleAdminLogin();
+  });
+</script>
+</body>
+</html>

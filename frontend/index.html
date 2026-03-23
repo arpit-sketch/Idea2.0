@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resolve — Unified Complaint Intelligence</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ── LOADER ── */
+    #loader {
+      position: fixed; inset: 0;
+      background: var(--ink);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 24px;
+      transition: opacity 0.6s var(--ease), visibility 0.6s;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+
+    .loader-logo {
+      font-family: var(--font-display);
+      font-size: 48px;
+      font-weight: 300;
+      color: var(--white);
+      letter-spacing: 0.1em;
+      opacity: 0;
+      animation: loaderFade 0.8s 0.2s forwards;
+    }
+    .loader-logo span { color: var(--gold); }
+
+    .loader-bar {
+      width: 160px;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .loader-bar-fill {
+      height: 100%;
+      background: var(--gold);
+      width: 0%;
+      animation: loaderBar 1.4s 0.4s var(--ease) forwards;
+    }
+    .loader-text {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      opacity: 0;
+      animation: loaderFade 0.6s 0.5s forwards;
+    }
+
+    @keyframes loaderFade { to { opacity: 1; } }
+    @keyframes loaderBar { to { width: 100%; } }
+
+    /* ── CANVAS BG ── */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      padding-top: 80px;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(201,168,76,0.08);
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: var(--radius-full);
+      padding: 6px 16px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 28px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: heroIn 0.7s 1.8s var(--ease) forwards;
+    }
+
+    .hero-eyebrow-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.7); }
+    }
+
+    .hero h1 {
+      font-size: clamp(48px, 7vw, 96px);
+      font-weight: 300;
+      line-height: 1.0;
+      letter-spacing: -0.01em;
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: heroIn 0.8s 1.9s var(--ease) forwards;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    .hero-sub {
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--smoke);
+      max-width: 480px;
+      margin-bottom: 44px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: heroIn 0.7s 2.05s var(--ease) forwards;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: heroIn 0.7s 2.15s var(--ease) forwards;
+    }
+
+    @keyframes heroIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 40px;
+      left: var(--space-xl);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--silver);
+      opacity: 0;
+      animation: heroIn 0.6s 2.4s var(--ease) forwards;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--silver), transparent);
+      animation: scrollLine 2s 2.5s infinite;
+    }
+
+    @keyframes scrollLine {
+      0%, 100% { opacity: 0.4; transform: scaleY(1); }
+      50% { opacity: 1; transform: scaleY(1.2); }
+    }
+
+    .hero-float {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 440px;
+      opacity: 0;
+      animation: heroIn 1s 2.2s var(--ease) forwards;
+    }
+
+    /* ── STATS STRIP ── */
+    .stats-strip {
+      background: var(--ink);
+      padding: var(--space-2xl) 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stats-strip-inner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .strip-stat {
+      background: var(--ink);
+      padding: var(--space-xl) var(--space-2xl);
+      text-align: center;
+    }
+
+    .strip-stat-num {
+      font-family: var(--font-display);
+      font-size: 52px;
+      font-weight: 300;
+      color: var(--white);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .strip-stat-num span { color: var(--gold); }
+
+    .strip-stat-label {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+    }
+
+    /* ── FEATURES ── */
+    .section { padding: var(--space-3xl) 0; position: relative; z-index: 1; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-heading {
+      font-size: clamp(32px, 4vw, 52px);
+      font-weight: 300;
+      line-height: 1.15;
+      margin-bottom: var(--space-xl);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-lg);
+      margin-top: var(--space-2xl);
+    }
+
+    .feature-card {
+      padding: var(--space-xl);
+      border: 1px solid rgba(0,0,0,0.07);
+      border-radius: var(--radius-lg);
+      background: var(--white);
+      transition: all var(--trans-mid);
+      cursor: default;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(201,168,76,0.3);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+      transform: translateY(-3px);
+    }
+
+    .feature-icon {
+      width: 44px; height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--ivory);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: var(--space-lg);
+      font-size: 20px;
+    }
+
+    .feature-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 500;
+      margin-bottom: var(--space-sm);
+    }
+
+    .feature-desc {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ash);
+    }
+
+    /* ── CTA SECTION ── */
+    .cta-section {
+      background: var(--ivory);
+      padding: var(--space-3xl) 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cta-card {
+      background: var(--ink);
+      border-radius: var(--radius-xl);
+      padding: var(--space-3xl) var(--space-2xl);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: var(--space-2xl);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-card::before {
+      content: '';
+      position: absolute;
+      top: -100px; right: 100px;
+      width: 400px; height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%);
+    }
+
+    .cta-card::after {
+      content: '';
+      position: absolute;
+      bottom: -60px; left: -60px;
+      width: 250px; height: 250px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(106,139,168,0.06) 0%, transparent 70%);
+    }
+
+    .cta-heading {
+      font-size: clamp(28px, 3.5vw, 48px);
+      font-weight: 300;
+      color: var(--white);
+      line-height: 1.2;
+      position: relative; z-index: 1;
+    }
+
+    .cta-heading em { color: var(--gold); }
+
+    .cta-sub {
+      margin-top: var(--space-md);
+      font-size: 15px;
+      color: rgba(255,255,255,0.5);
+      position: relative; z-index: 1;
+    }
+
+    .cta-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      position: relative; z-index: 1;
+      flex-shrink: 0;
+    }
+
+    /* ── FAQ ── */
+    .faq-section { background: var(--white); padding: var(--space-3xl) 0; position: relative; z-index: 1; }
+
+    .faq-list { max-width: 720px; margin: var(--space-2xl) auto 0; }
+
+    .faq-item {
+      border-bottom: 1px solid rgba(0,0,0,0.07);
+      overflow: hidden;
+    }
+
+    .faq-question {
+      width: 100%;
+      text-align: left;
+      padding: var(--space-lg) 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--ink);
+      cursor: pointer;
+      background: none;
+      border: none;
+      gap: var(--space-lg);
+      transition: color var(--trans-fast);
+    }
+
+    .faq-question:hover { color: var(--gold); }
+
+    .faq-chevron {
+      flex-shrink: 0;
+      width: 20px; height: 20px;
+      border: 1px solid rgba(0,0,0,0.15);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--trans-mid);
+      color: var(--ash);
+    }
+
+    .faq-item.open .faq-chevron {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--ink);
+      transform: rotate(45deg);
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s var(--ease);
+    }
+
+    .faq-item.open .faq-answer { max-height: 300px; }
+
+    .faq-answer p {
+      padding: 0 0 var(--space-lg);
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--ash);
+    }
+
+    /* ── FLOATING CARD ── */
+    .float-card {
+      background: var(--white);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: var(--radius-xl);
+      padding: var(--space-xl);
+      box-shadow: var(--shadow-xl);
+    }
+
+    .float-complaint-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .float-complaint-item:last-child { border-bottom: none; }
+
+    .float-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--ink);
+      color: rgba(255,255,255,0.4);
+      padding: var(--space-2xl) 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-logo { color: var(--white); }
+    .footer-links { display: flex; gap: var(--space-xl); font-size: 13px; }
+    .footer-links a { transition: color var(--trans-fast); }
+    .footer-links a:hover { color: var(--white); }
+
+    /* RESPONSIVE */
+    @media (max-width: 1024px) {
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-float { display: none; }
+      .cta-card { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .stats-strip-inner { grid-template-columns: repeat(2, 1fr); }
+      .features-grid { grid-template-columns: 1fr; }
+      .footer-inner { flex-direction: column; gap: var(--space-lg); text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">Re<span>solve</span></div>
+  <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+  <div class="loader-text">Initialising Intelligence</div>
+</div>
+
+<!-- CANVAS BACKGROUND -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAVIGATION -->
+<nav class="nav" id="main-nav">
+  <div class="nav-logo">
+    <div class="nav-logo-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+        <path d="M2 17l10 5 10-5"></path>
+        <path d="M2 12l10 5 10-5"></path>
+      </svg>
+    </div>
+    <span class="nav-brand">Resolve</span>
+  </div>
+  <div class="nav-links">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#faq" class="nav-link">FAQ</a>
+    <a href="admin-login.html" class="nav-link">Admin</a>
+  </div>
+  <div class="nav-actions">
+    <a href="user-login.html" class="btn btn-ghost btn-sm">Sign In</a>
+    <a href="user-login.html" class="btn btn-primary btn-sm">Get Started</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container" style="display:grid;grid-template-columns:1fr 400px;gap:var(--space-2xl);align-items:center;padding-top:40px;">
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <div class="hero-eyebrow-dot"></div>
+        Gen-AI Powered Platform
+      </div>
+      <h1>
+        Every complaint,<br>
+        <em>intelligently</em><br>
+        resolved.
+      </h1>
+      <p class="hero-sub">
+        A unified intelligence platform that aggregates, categorises, and resolves customer complaints across every channel — powered by Gen-AI and NLP.
+      </p>
+      <div class="hero-cta">
+        <a href="user-login.html?action=register" class="btn btn-primary btn-lg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          Register a Complaint
+        </a>
+        <a href="mailto:support@resolve.io?subject=Customer Complaint&body=Dear Resolve Support Team,%0A%0APlease describe your complaint below:%0A%0A" class="btn btn-outline btn-lg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          Mail a Complaint
+        </a>
+      </div>
+    </div>
+
+    <!-- Floating Dashboard Preview -->
+    <div class="hero-float">
+      <div class="float-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div>
+            <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);margin-bottom:4px;">Live Complaints</div>
+            <div style="font-family:var(--font-display);font-size:28px;font-weight:300;">247 <span style="font-size:13px;color:var(--sage);font-family:var(--font-body);">↑ 12% resolved today</span></div>
+          </div>
+          <div style="width:48px;height:48px;background:var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(0,0,0,0.06);padding-top:12px;">
+          <div class="float-complaint-item">
+            <div class="float-dot" style="background:var(--rose)"></div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:500;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Billing discrepancy — Priya S.</div>
+              <div style="font-size:11px;color:var(--ash);">High · Billing · 2h ago</div>
+            </div>
+            <span class="badge badge-open" style="font-size:10px;">Open</span>
+          </div>
+          <div class="float-complaint-item">
+            <div class="float-dot" style="background:var(--gold)"></div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:500;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">App crash on iOS 17.2 — Rahul M.</div>
+              <div style="font-size:11px;color:var(--ash);">Medium · Technical · 5h ago</div>
+            </div>
+            <span class="badge badge-progress" style="font-size:10px;">In Progress</span>
+          </div>
+          <div class="float-complaint-item">
+            <div class="float-dot" style="background:var(--sage)"></div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:500;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Slow support response — Anita K.</div>
+              <div style="font-size:11px;color:var(--ash);">Low · Service · 1d ago</div>
+            </div>
+            <span class="badge badge-resolved" style="font-size:10px;">Resolved</span>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding:12px;background:var(--ink);border-radius:var(--radius-md);">
+          <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">AI Insight</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.65);line-height:1.6;">47 similar crash reports detected. Engineering team has been auto-notified.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    Scroll Down
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip">
+  <div class="container">
+    <div class="stats-strip-inner">
+      <div class="strip-stat">
+        <div class="strip-stat-num">98<span>%</span></div>
+        <div class="strip-stat-label">SLA Compliance</div>
+      </div>
+      <div class="strip-stat">
+        <div class="strip-stat-num">4<span>h</span></div>
+        <div class="strip-stat-label">Avg Resolution Time</div>
+      </div>
+      <div class="strip-stat">
+        <div class="strip-stat-num">12<span>k+</span></div>
+        <div class="strip-stat-label">Complaints Resolved</div>
+      </div>
+      <div class="strip-stat">
+        <div class="strip-stat-num">99<span>%</span></div>
+        <div class="strip-stat-label">AI Accuracy</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-label">Capabilities</div>
+    <h2 class="section-heading">Intelligence at every<br><em style="font-style:italic;color:var(--gold);">touchpoint</em></h2>
+    <p style="font-size:16px;color:var(--ash);max-width:520px;line-height:1.7;">
+      From the moment a complaint arrives to final resolution, AI orchestrates every step — ensuring nothing slips through the cracks.
+    </p>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🧠</div>
+        <div class="feature-title">AI Classification</div>
+        <p class="feature-desc">NLP automatically categorises every complaint by type, product, severity, and sentiment the moment it arrives — no manual triage needed.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔗</div>
+        <div class="feature-title">Duplicate Detection</div>
+        <p class="feature-desc">Semantic similarity engine identifies related and duplicate complaints, enabling batch resolution and root-cause analysis at scale.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">✍️</div>
+        <div class="feature-title">Draft Responses</div>
+        <p class="feature-desc">Gen-AI generates contextual, empathetic draft responses for agent review — reducing response time by 70% while maintaining quality.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">360° View</div>
+        <p class="feature-desc">Full communication history, SLA tracking, escalation management, and regulatory reporting in a single, unified interface.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📈</div>
+        <div class="feature-title">Trend Analysis</div>
+        <p class="feature-desc">Real-time pattern detection surfaces emerging issues before they escalate, with root cause identification across your complaint data.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Omnichannel</div>
+        <p class="feature-desc">Aggregates complaints from web portal, email, phone, social media, and chat — into one intelligent, searchable workspace.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA SECTION -->
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-card">
+      <div>
+        <div class="section-label" style="color:var(--gold);">Get Started</div>
+        <h2 class="cta-heading">Have a concern?<br><em>We're listening.</em></h2>
+        <p class="cta-sub">Submit your complaint through our portal for instant AI-powered tracking and resolution — or send us an email directly.</p>
+      </div>
+      <div class="cta-buttons">
+        <a href="user-login.html?action=register" class="btn btn-gold btn-lg" style="text-align:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          Register a Complaint
+        </a>
+        <a href="mailto:support@resolve.io?subject=Customer%20Complaint&body=Dear%20Resolve%20Support%20Team%2C%0A%0APlease%20find%20my%20complaint%20below%3A%0A%0A" class="btn btn-outline btn-lg" style="color:var(--white);border-color:rgba(255,255,255,0.2);text-align:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          Mail Us Directly
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq-section" id="faq">
+  <div class="container">
+    <div style="text-align:center;max-width:560px;margin:0 auto var(--space-2xl);">
+      <div class="section-label">FAQ</div>
+      <h2 class="section-heading">Common questions,<br><em style="font-style:italic;color:var(--gold);">clear answers</em></h2>
+    </div>
+
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-question">
+          How do I register a complaint?
+          <div class="faq-chevron">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </div>
+        </button>
+        <div class="faq-answer"><p>Click "Register a Complaint" on this page or in the navigation. You'll be asked to create a free account (or log in), then fill out our simple complaint form. Once submitted, you'll receive a unique reference number and AI-powered updates throughout the resolution process.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question">
+          How long does resolution take?
+          <div class="faq-chevron">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </div>
+        </button>
+        <div class="faq-answer"><p>Resolution time depends on severity. High-priority complaints are addressed within 3 business days; medium-priority within 5 days; and standard complaints within 7 days. Our SLA tracking ensures you're always informed of progress, and you can view the estimated completion time on your dashboard.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question">
+          Can I track my complaint status in real time?
+          <div class="faq-chevron">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </div>
+        </button>
+        <div class="faq-answer"><p>Yes. Log in to your account and visit your personal dashboard to see the live status of all complaints, including the full communication history, AI categorisation, assigned team, and expected resolution date.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question">
+          What information should I include in my complaint?
+          <div class="faq-chevron">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </div>
+        </button>
+        <div class="faq-answer"><p>Include a clear description of the issue, the product or service involved, dates and reference numbers if applicable, and the resolution you're seeking. Our AI will extract key details automatically, but the more context you provide, the faster we can help.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question">
+          How does the AI categorisation work?
+          <div class="faq-chevron">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </div>
+        </button>
+        <div class="faq-answer"><p>Upon submission, our NLP engine analyses your complaint's text to determine category (billing, technical, service quality, etc.), sentiment, severity, and priority. It also checks for similar complaints to surface patterns. This ensures your complaint reaches the most qualified team immediately — no manual routing delays.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question">
+          Can I escalate my complaint if I'm not satisfied?
+          <div class="faq-chevron">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </div>
+        </button>
+        <div class="faq-answer"><p>Absolutely. If you're unsatisfied with the resolution or if the SLA deadline has passed, you can mark your complaint for escalation directly from your dashboard. Escalated complaints are automatically routed to senior management and tracked with enhanced priority.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question">
+          Is my complaint data secure and private?
+          <div class="faq-chevron">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </div>
+        </button>
+        <div class="faq-answer"><p>Yes. All complaint data is encrypted in transit and at rest. Only authorised support staff can access your complaint details. Your personal information is never shared with third parties, and you can request data deletion at any time in accordance with applicable regulations.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="nav-logo footer-logo">
+        <div class="nav-logo-mark" style="background:rgba(255,255,255,0.08);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+        </div>
+        <span class="nav-brand" style="color:var(--white);font-size:16px;">Resolve</span>
+      </div>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+        <a href="user-login.html">Sign In</a>
+        <a href="admin-login.html">Admin</a>
+        <a href="mailto:support@resolve.io">support@resolve.io</a>
+      </div>
+      <div style="font-size:12px;">© 2025 Resolve. All rights reserved.</div>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+  // ── LOADER ──────────────────────────────────────────────────
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('loader').classList.add('hidden');
+    }, 1800);
+  });
+
+  // ── CANVAS PARTICLE BG ───────────────────────────────────────
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [], lines = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * W;
+      this.y = Math.random() * H;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+      this.alpha = Math.random() * 0.4 + 0.1;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > W) this.vx *= -1;
+      if (this.y < 0 || this.y > H) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(201,168,76,${this.alpha})`;
+      ctx.fill();
+    }
+  }
+
+  function initParticles() {
+    particles = Array.from({ length: 60 }, () => new Particle());
+  }
+
+  function drawConnections() {
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(201,168,76,${0.08 * (1 - dist / 120)})`;
+          ctx.lineWidth = 0.5;
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => { p.update(); p.draw(); });
+    drawConnections();
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('resize', () => { resize(); initParticles(); });
+  resize();
+  initParticles();
+  animate();
+
+  // ── FAQ ──────────────────────────────────────────────────────
+  document.querySelectorAll('.faq-question').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach(el => el.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+
+  // ── NAV SCROLL ───────────────────────────────────────────────
+  window.addEventListener('scroll', () => {
+    const nav = document.getElementById('main-nav');
+    nav.style.boxShadow = window.scrollY > 50 ? 'var(--shadow-md)' : 'none';
+  });
+</script>
+</body>
+</html>

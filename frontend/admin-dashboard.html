@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Resolve</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--ivory);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      width: 280px;
+      transition: all var(--trans-fast);
+    }
+
+    .search-bar:focus-within {
+      background: var(--white);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+    }
+
+    .search-bar input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      width: 100%;
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    .search-bar input::placeholder { color: var(--silver); }
+
+    .complaint-row {
+      transition: background var(--trans-fast);
+    }
+
+    .complaint-row:hover { background: rgba(201,168,76,0.02); }
+
+    .action-menu {
+      display: flex;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+
+    .page-tabs {
+      display: flex;
+      gap: 2px;
+      background: rgba(255,255,255,0.06);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      margin-bottom: var(--space-xl);
+    }
+
+    .page-tab {
+      flex: 1;
+      padding: 8px var(--space-md);
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: calc(var(--radius-md) - 1px);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: rgba(255,255,255,0.4);
+      transition: all var(--trans-fast);
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .page-tab.active {
+      background: rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.9);
+    }
+
+    .sidebar-badge {
+      margin-left: auto;
+      background: var(--rose);
+      color: white;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .view-page {
+      display: none;
+    }
+    .view-page.active { display: block; }
+
+    /* Detail Panel */
+    .detail-drawer {
+      position: fixed;
+      right: 0; top: 0; bottom: 0;
+      width: 520px;
+      background: var(--white);
+      border-left: 1px solid rgba(0,0,0,0.08);
+      box-shadow: var(--shadow-xl);
+      z-index: 200;
+      transform: translateX(100%);
+      transition: transform var(--trans-mid);
+      overflow-y: auto;
+      padding: var(--space-2xl);
+    }
+
+    .detail-drawer.open { transform: translateX(0); }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.2);
+      z-index: 199;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .timeline {
+      border-left: 2px solid rgba(0,0,0,0.06);
+      padding-left: var(--space-lg);
+    }
+
+    .timeline-item {
+      position: relative;
+      padding-bottom: var(--space-md);
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: calc(-1 * var(--space-lg) - 5px);
+      top: 4px;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--silver);
+      border: 2px solid var(--white);
+    }
+
+    .timeline-item.created::before { background: var(--rose); }
+    .timeline-item.ai::before { background: var(--gold); }
+    .timeline-item.assigned::before { background: var(--steel); }
+    .timeline-item.resolved::before { background: var(--sage); }
+    .timeline-item.update::before { background: var(--ash); }
+
+    .note-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: var(--font-body);
+      outline: none;
+      resize: vertical;
+      min-height: 80px;
+      transition: border-color var(--trans-fast);
+    }
+
+    .note-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.1); }
+
+    /* Analytics */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 100px;
+      margin-top: var(--space-md);
+    }
+
+    .bar-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      transition: height 0.6s var(--ease);
+    }
+
+    .bar-label { font-size: 11px; color: var(--silver); }
+    .bar-val { font-size: 11px; font-weight: 600; color: var(--ink); }
+
+    /* Priority indicator */
+    .sla-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .sla-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body class="dashboard-layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-mark" style="background:var(--gold);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+      </div>
+      <span class="nav-brand">Resolve</span>
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Overview</div>
+    <div class="sidebar-link active" onclick="showView('overview', this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg> Dashboard
+    </div>
+    <div class="sidebar-link" onclick="showView('complaints', this)" id="nav-complaints">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> All Complaints
+      <span class="sidebar-badge" id="open-badge">—</span>
+    </div>
+    <div class="sidebar-link" onclick="showView('analytics', this)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Analytics
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">Administrator</div>
+        <div class="sidebar-user-role">admin@resolve.io</div>
+      </div>
+    </div>
+    <div class="sidebar-link" onclick="logoutAdmin();window.location.href='admin-login.html'">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg> Sign Out
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="dashboard-main">
+  <!-- HEADER -->
+  <div class="dashboard-header">
+    <div>
+      <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);" id="view-label">Dashboard</div>
+      <h2 style="font-size:22px;font-weight:400;" id="view-heading">Overview</h2>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--space-md);">
+      <div class="search-bar" id="search-bar" style="display:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--silver)" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Search complaints…" oninput="searchComplaints(this.value)" id="search-input">
+      </div>
+      <div style="font-size:12px;color:var(--ash);" id="header-date"></div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="dashboard-content">
+
+    <!-- ── OVERVIEW ── -->
+    <div class="view-page active" id="view-overview">
+      <div class="stat-grid" id="stat-grid"></div>
+
+      <div style="margin-top:var(--space-xl);display:grid;grid-template-columns:2fr 1fr;gap:var(--space-xl);">
+        <!-- Recent Complaints -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-lg);">
+            <div style="font-size:14px;font-weight:500;">Recent Complaints</div>
+            <button class="btn btn-ghost btn-sm" onclick="showView('complaints', document.querySelector('[onclick*=complaints]'))">View all →</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Subject</th><th>User</th><th>Status</th><th>Severity</th><th>Filed</th></tr>
+              </thead>
+              <tbody id="recent-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- AI Insights -->
+        <div>
+          <div style="font-size:14px;font-weight:500;margin-bottom:var(--space-lg);">AI Trend Alerts</div>
+          <div id="ai-insights-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── COMPLAINTS ── -->
+    <div class="view-page" id="view-complaints">
+      <div style="display:flex;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-xl);flex-wrap:wrap;">
+        <button class="btn btn-sm" id="filter-all" onclick="setFilter('All', this)" style="background:var(--ink);color:var(--white);border:1px solid var(--ink);">All</button>
+        <button class="btn btn-outline btn-sm" id="filter-open" onclick="setFilter('Open', this)">Open</button>
+        <button class="btn btn-outline btn-sm" id="filter-progress" onclick="setFilter('In Progress', this)">In Progress</button>
+        <button class="btn btn-outline btn-sm" id="filter-resolved" onclick="setFilter('Resolved', this)">Resolved</button>
+        <button class="btn btn-outline btn-sm" onclick="setFilter('High', this)" id="filter-high">High Severity</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Subject</th>
+              <th>User</th>
+              <th>Category</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>SLA</th>
+              <th>Filed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="complaints-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── ANALYTICS ── -->
+    <div class="view-page" id="view-analytics">
+      <div class="stat-grid" style="margin-bottom:var(--space-xl);" id="analytics-stats"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-xl);">
+        <div class="card">
+          <div style="font-size:14px;font-weight:500;margin-bottom:var(--space-lg);">Complaints by Category</div>
+          <div class="bar-chart" id="category-chart"></div>
+          <div id="category-labels" style="display:flex;gap:8px;margin-top:var(--space-sm);flex-wrap:wrap;"></div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:14px;font-weight:500;margin-bottom:var(--space-lg);">Status Breakdown</div>
+          <div id="status-breakdown"></div>
+        </div>
+
+        <div class="card" style="grid-column:1/-1;">
+          <div class="ai-insight">
+            <div class="ai-insight-label">AI Root Cause Analysis</div>
+            <div class="ai-insight-text" id="ai-root-cause">Loading analysis…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DETAIL DRAWER -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+<div class="detail-drawer" id="detail-drawer">
+  <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:var(--space-xl);">
+    <div>
+      <div style="font-size:11px;color:var(--ash);letter-spacing:0.08em;" id="drawer-id"></div>
+      <h2 id="drawer-subject" style="font-size:22px;font-weight:400;margin-top:4px;max-width:380px;line-height:1.3;"></h2>
+    </div>
+    <button onclick="closeDrawer()" class="btn btn-ghost btn-icon">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div id="drawer-body"></div>
+</div>
+
+<!-- RESOLVE MODAL -->
+<div class="modal-backdrop" id="resolve-modal">
+  <div class="modal">
+    <h3 style="font-size:22px;font-weight:400;margin-bottom:var(--space-sm);">Update Complaint Status</h3>
+    <p style="font-size:14px;color:var(--ash);margin-bottom:var(--space-xl);">Add a note explaining the resolution or status update.</p>
+    <div class="form-group">
+      <label class="form-label">New Status</label>
+      <select class="form-select" id="modal-status">
+        <option value="In Progress">In Progress</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Escalated">Escalated</option>
+        <option value="Open">Reopen</option>
+      </select>
+    </div>
+    <div class="form-group mt-md">
+      <label class="form-label">Resolution Note</label>
+      <textarea class="form-textarea note-input" id="modal-note" placeholder="Describe the action taken or resolution provided…"></textarea>
+    </div>
+    <div style="display:flex;gap:var(--space-md);margin-top:var(--space-xl);">
+      <button onclick="closeResolveModal()" class="btn btn-outline" style="flex:0 0 auto;">Cancel</button>
+      <button onclick="confirmResolve()" class="btn btn-primary" style="flex:1;">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Auth
+  const adminSession = getAdminSession();
+  if (!adminSession) window.location.href = 'admin-login.html';
+
+  document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  let currentView = 'overview';
+  let currentFilter = 'All';
+  let resolveTarget = null;
+
+  // ── VIEW SWITCHING ──────────────────────────────────────────
+  function showView(view, el) {
+    document.querySelectorAll('.view-page').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    if (el) el.classList.add('active');
+    currentView = view;
+
+    const labels = { overview: ['Dashboard', 'Overview'], complaints: ['Complaints', 'All Complaints'], analytics: ['Analytics', 'Trend Analysis'] };
+    const [lbl, hdg] = labels[view] || ['', view];
+    document.getElementById('view-label').textContent = lbl;
+    document.getElementById('view-heading').textContent = hdg;
+    document.getElementById('search-bar').style.display = view === 'complaints' ? 'flex' : 'none';
+
+    if (view === 'analytics') renderAnalytics();
+    if (view === 'complaints') renderTable(getComplaints());
+  }
+
+  // ── LOAD DATA ───────────────────────────────────────────────
+  function loadAll() {
+    const complaints = getComplaints();
+    const open = complaints.filter(c => c.status === 'Open').length;
+    const progress = complaints.filter(c => c.status === 'In Progress').length;
+    const resolved = complaints.filter(c => c.status === 'Resolved').length;
+    const high = complaints.filter(c => c.severity === 'High').length;
+
+    document.getElementById('open-badge').textContent = open + progress;
+
+    // Stats
+    document.getElementById('stat-grid').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Total Complaints</div>
+        <div class="stat-value">${complaints.length}</div>
+        <div class="stat-change up">↑ ${complaints.length} this month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Open</div>
+        <div class="stat-value" style="color:var(--rose);">${open}</div>
+        <div class="stat-change" style="color:var(--ash);">Awaiting first response</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">In Progress</div>
+        <div class="stat-value" style="color:var(--gold);">${progress}</div>
+        <div class="stat-change" style="color:var(--ash);">Being actively handled</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Resolved</div>
+        <div class="stat-value" style="color:var(--sage);">${resolved}</div>
+        <div class="stat-change up">↑ ${resolved > 0 ? Math.round(resolved/complaints.length*100) : 0}% resolution rate</div>
+      </div>`;
+
+    // Recent table
+    document.getElementById('recent-table').innerHTML = complaints.slice(-5).reverse().map(c => {
+      const badgeClass = c.status === 'Resolved' ? 'badge-resolved' : c.status === 'In Progress' ? 'badge-progress' : 'badge-open';
+      return `<tr class="complaint-row" onclick="openDrawer('${c.id}')" style="cursor:pointer;">
+        <td class="complaint-id">${c.id}</td>
+        <td style="font-size:13px;max-width:200px;" class="truncate">${c.subject}</td>
+        <td style="font-size:13px;">${c.userName}</td>
+        <td><span class="badge ${badgeClass}">${c.status}</span></td>
+        <td><span class="badge badge-${c.severity.toLowerCase()}">${c.severity}</span></td>
+        <td style="font-size:12px;color:var(--ash);">${timeAgo(c.createdAt)}</td>
+      </tr>`;
+    }).join('');
+
+    // AI Insights
+    const categories = [...new Set(complaints.map(c => c.category))];
+    const insights = [
+      { text: `${high} high-severity complaints require immediate attention.`, icon: '⚠️' },
+      { text: `Technical complaints spike detected — ${complaints.filter(c=>c.category==='Technical').length} in queue.`, icon: '🔧' },
+      { text: `Average SLA compliance is ${resolved > 0 ? '94%' : '—'} this period.`, icon: '📊' },
+      { text: `Billing-related issues represent ${complaints.filter(c=>c.category==='Billing').length} complaints this cycle.`, icon: '💳' },
+    ];
+
+    document.getElementById('ai-insights-list').innerHTML = insights.map(i => `
+      <div style="display:flex;gap:var(--space-sm);align-items:flex-start;padding:var(--space-md);background:var(--ivory);border-radius:var(--radius-md);margin-bottom:var(--space-sm);">
+        <span style="font-size:16px;flex-shrink:0;">${i.icon}</span>
+        <span style="font-size:13px;line-height:1.6;color:var(--smoke);">${i.text}</span>
+      </div>`).join('');
+  }
+
+  // ── COMPLAINTS TABLE ─────────────────────────────────────────
+  function renderTable(complaints) {
+    const body = document.getElementById('complaints-table');
+    if (!body) return;
+
+    if (complaints.length === 0) {
+      body.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:var(--space-2xl);color:var(--silver);">No complaints found</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = complaints.map(c => {
+      const sla = slaStatus(c.slaDeadline);
+      const badgeClass = c.status === 'Resolved' ? 'badge-resolved' : c.status === 'In Progress' ? 'badge-progress' : 'badge-open';
+      return `<tr class="complaint-row" style="cursor:pointer;" onclick="openDrawer('${c.id}')">
+        <td class="complaint-id">${c.id}</td>
+        <td style="font-size:13px;max-width:180px;" class="truncate" title="${c.subject}">${c.subject}</td>
+        <td>
+          <div style="font-size:13px;font-weight:500;">${c.userName}</div>
+          <div style="font-size:11px;color:var(--ash);">${c.userEmail}</div>
+        </td>
+        <td><span style="font-size:12px;color:var(--smoke);">${c.category}</span></td>
+        <td><span class="badge badge-${c.severity.toLowerCase()}">${c.severity}</span></td>
+        <td><span class="badge ${badgeClass}"><span class="badge-dot"></span>${c.status}</span></td>
+        <td><span class="badge ${sla.class}" style="font-size:10px;">${sla.label}</span></td>
+        <td style="font-size:12px;color:var(--ash);">${formatDate(c.createdAt)}</td>
+        <td onclick="event.stopPropagation()">
+          <div class="action-menu">
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="openDrawer('${c.id}')" title="View">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="openResolveModal('${c.id}')" title="Update Status" style="color:var(--gold);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('[id^=filter-]').forEach(b => {
+      b.style.background = '';
+      b.style.color = '';
+      b.style.borderColor = '';
+      b.className = 'btn btn-outline btn-sm';
+    });
+    btn.style.background = 'var(--ink)';
+    btn.style.color = 'var(--white)';
+    btn.style.borderColor = 'var(--ink)';
+
+    const all = getComplaints();
+    const filtered = f === 'All' ? all
+      : f === 'High' ? all.filter(c => c.severity === 'High')
+      : all.filter(c => c.status === f);
+    renderTable(filtered);
+  }
+
+  function searchComplaints(q) {
+    const all = getComplaints();
+    const lq = q.toLowerCase();
+    const filtered = all.filter(c =>
+      c.subject.toLowerCase().includes(lq) ||
+      c.id.toLowerCase().includes(lq) ||
+      c.userName.toLowerCase().includes(lq) ||
+      c.userEmail.toLowerCase().includes(lq) ||
+      c.category.toLowerCase().includes(lq)
+    );
+    renderTable(filtered);
+  }
+
+  // ── DETAIL DRAWER ────────────────────────────────────────────
+  function openDrawer(id) {
+    const c = getComplaintById(id);
+    if (!c) return;
+
+    document.getElementById('drawer-id').textContent = c.id;
+    document.getElementById('drawer-subject').textContent = c.subject;
+
+    const sla = slaStatus(c.slaDeadline);
+    const badgeClass = c.status === 'Resolved' ? 'badge-resolved' : c.status === 'In Progress' ? 'badge-progress' : 'badge-open';
+
+    document.getElementById('drawer-body').innerHTML = `
+      <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap;margin-bottom:var(--space-lg);">
+        <span class="badge ${badgeClass}"><span class="badge-dot"></span>${c.status}</span>
+        <span class="badge badge-${c.severity.toLowerCase()}">${c.severity} Priority</span>
+        <span class="badge" style="background:var(--ivory);color:var(--smoke);">${c.category}</span>
+        <span class="badge ${sla.class}">${sla.label}</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md);margin-bottom:var(--space-lg);">
+        <div><div class="form-label">User</div><div style="font-size:13px;margin-top:3px;">${c.userName}</div><div style="font-size:11px;color:var(--ash);">${c.userEmail}</div></div>
+        <div><div class="form-label">Product</div><div style="font-size:13px;margin-top:3px;">${c.product}</div></div>
+        <div><div class="form-label">Channel</div><div style="font-size:13px;margin-top:3px;">${c.channel}</div></div>
+        <div><div class="form-label">Sentiment</div><div style="font-size:13px;margin-top:3px;">${c.sentiment}</div></div>
+        <div><div class="form-label">Filed</div><div style="font-size:13px;margin-top:3px;">${formatDateTime(c.createdAt)}</div></div>
+        <div><div class="form-label">SLA Deadline</div><div style="font-size:13px;margin-top:3px;">${formatDateTime(c.slaDeadline)}</div></div>
+      </div>
+
+      <div style="margin-bottom:var(--space-lg);">
+        <div class="form-label">Description</div>
+        <div style="font-size:13px;line-height:1.7;margin-top:4px;color:var(--smoke);background:var(--ivory);border-radius:var(--radius-sm);padding:var(--space-md);">${c.description}</div>
+      </div>
+
+      <div class="ai-insight" style="margin-bottom:var(--space-lg);">
+        <div class="ai-insight-label">AI Insight</div>
+        <div class="ai-insight-text">${c.aiInsight}</div>
+      </div>
+
+      <div style="margin-bottom:var(--space-lg);">
+        <div class="form-label" style="margin-bottom:var(--space-sm);">AI Draft Response</div>
+        <div style="background:var(--ivory);border:1px solid rgba(0,0,0,0.07);border-radius:var(--radius-md);padding:var(--space-md);">
+          <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;">Gen-AI Draft — Review before sending</div>
+          <div style="font-size:13px;line-height:1.7;color:var(--smoke);">${c.draftResponse}</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:var(--space-xl);">
+        <div class="form-label" style="margin-bottom:var(--space-md);">Activity Timeline</div>
+        <div class="timeline">
+          ${c.timeline.map(t => `
+            <div class="timeline-item ${t.type}">
+              <div style="font-size:11px;color:var(--silver);margin-bottom:2px;">${formatDateTime(t.time)}</div>
+              <div style="font-size:13px;color:var(--smoke);">${t.event}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:var(--space-sm);">
+        <button class="btn btn-primary" style="flex:1;" onclick="openResolveModal('${c.id}');closeDrawer();">
+          Update Status
+        </button>
+        ${c.status !== 'Resolved' ? `<button class="btn btn-gold" onclick="quickResolve('${c.id}')">Mark Resolved</button>` : ''}
+      </div>`;
+
+    document.getElementById('detail-drawer').classList.add('open');
+    document.getElementById('drawer-backdrop').classList.add('open');
+  }
+
+  function closeDrawer() {
+    document.getElementById('detail-drawer').classList.remove('open');
+    document.getElementById('drawer-backdrop').classList.remove('open');
+  }
+
+  // ── RESOLVE MODAL ─────────────────────────────────────────────
+  function openResolveModal(id) {
+    resolveTarget = id;
+    document.getElementById('resolve-modal').classList.add('open');
+    document.getElementById('modal-note').value = '';
+  }
+
+  function closeResolveModal() {
+    document.getElementById('resolve-modal').classList.remove('open');
+    resolveTarget = null;
+  }
+
+  function confirmResolve() {
+    if (!resolveTarget) return;
+    const status = document.getElementById('modal-status').value;
+    const note = document.getElementById('modal-note').value.trim() || `Status updated to ${status} by admin.`;
+    updateComplaintStatus(resolveTarget, status, note);
+    closeResolveModal();
+    loadAll();
+    if (currentView === 'complaints') renderTable(getComplaints());
+    showToast(`Complaint updated to "${status}"`);
+  }
+
+  function quickResolve(id) {
+    updateComplaintStatus(id, 'Resolved', 'Marked as resolved by administrator.');
+    loadAll();
+    if (currentView === 'complaints') renderTable(getComplaints());
+    showToast('Complaint marked as resolved', 'success');
+  }
+
+  // ── ANALYTICS ────────────────────────────────────────────────
+  function renderAnalytics() {
+    const complaints = getComplaints();
+    const total = complaints.length;
+    const resolved = complaints.filter(c => c.status === 'Resolved').length;
+    const open = complaints.filter(c => c.status === 'Open').length;
+    const progress = complaints.filter(c => c.status === 'In Progress').length;
+
+    document.getElementById('analytics-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Resolution Rate</div><div class="stat-value">${total ? Math.round(resolved/total*100) : 0}<span style="font-size:20px;">%</span></div></div>
+      <div class="stat-card"><div class="stat-label">High Severity</div><div class="stat-value" style="color:var(--rose);">${complaints.filter(c=>c.severity==='High').length}</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Daily Volume</div><div class="stat-value">${total}</div></div>
+      <div class="stat-card"><div class="stat-label">Channels Active</div><div class="stat-value">3</div></div>`;
+
+    // Category chart
+    const cats = {};
+    complaints.forEach(c => { cats[c.category] = (cats[c.category] || 0) + 1; });
+    const maxCat = Math.max(...Object.values(cats), 1);
+    const colors = ['var(--rose)', 'var(--gold)', 'var(--sage)', 'var(--steel)', 'var(--ash)'];
+
+    document.getElementById('category-chart').innerHTML = Object.entries(cats).map(([k,v], i) => `
+      <div class="bar-item">
+        <div class="bar-val">${v}</div>
+        <div class="bar" style="height:${Math.round(v/maxCat*80)+10}px;background:${colors[i % colors.length]};"></div>
+        <div class="bar-label">${k.slice(0,6)}</div>
+      </div>`).join('');
+
+    // Status breakdown
+    const statusData = [
+      { label: 'Open', count: open, color: 'var(--rose)' },
+      { label: 'In Progress', count: progress, color: 'var(--gold)' },
+      { label: 'Resolved', count: resolved, color: 'var(--sage)' },
+    ];
+
+    document.getElementById('status-breakdown').innerHTML = statusData.map(s => `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-md);">
+        <div style="display:flex;align-items:center;gap:var(--space-sm);">
+          <div class="sla-dot" style="background:${s.color};"></div>
+          <span style="font-size:14px;">${s.label}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:var(--space-md);">
+          <div style="width:120px;height:4px;background:rgba(0,0,0,0.06);border-radius:2px;overflow:hidden;">
+            <div style="height:100%;background:${s.color};width:${total ? Math.round(s.count/total*100) : 0}%;border-radius:2px;transition:width 0.6s;"></div>
+          </div>
+          <span style="font-size:14px;font-weight:500;min-width:24px;text-align:right;">${s.count}</span>
+        </div>
+      </div>`).join('');
+
+    // Root cause
+    const cats2 = Object.entries(cats).sort((a,b) => b[1]-a[1]);
+    document.getElementById('ai-root-cause').textContent =
+      `Based on ${total} complaints analysed, the primary issue categories are ${cats2.slice(0,3).map(([k,v]) => `${k} (${v})`).join(', ')}. The most common root cause appears to be ${cats2[0]?.[0] === 'Technical' ? 'a recent software update affecting multiple users — patch deployment recommended' : cats2[0]?.[0] === 'Billing' ? 'a billing cycle processing error — finance team should audit the last 30 days' : 'service quality gaps during peak hours — recommend staffing review'}. SLA performance is ${total > 0 ? 'within acceptable bounds with ' + Math.round(resolved/total*100) + '% resolution rate' : 'not yet measurable'}. Recommended next action: review all High-severity open complaints immediately.`;
+  }
+
+  // ── INIT ─────────────────────────────────────────────────────
+  loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit Complaint — Resolve</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background: var(--ivory); }
+
+    .submit-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: var(--space-2xl);
+      align-items: start;
+      padding: calc(80px + var(--space-2xl)) var(--space-xl) var(--space-2xl);
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .submit-header {
+      margin-bottom: var(--space-2xl);
+    }
+
+    .submit-card {
+      background: var(--white);
+      border: 1px solid rgba(0,0,0,0.07);
+      border-radius: var(--radius-xl);
+      padding: var(--space-2xl);
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xl);
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--silver);
+      letter-spacing: 0.04em;
+    }
+
+    .step.active { color: var(--ink); }
+    .step.done { color: var(--sage); }
+
+    .step-num {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .step.done .step-num {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: white;
+    }
+
+    .step.active .step-num {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: white;
+    }
+
+    .step-line {
+      flex: 1;
+      height: 1px;
+      background: rgba(0,0,0,0.1);
+      max-width: 40px;
+    }
+
+    .complaint-form { display: flex; flex-direction: column; gap: var(--space-lg); }
+
+    .char-count {
+      font-size: 11px;
+      color: var(--silver);
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    /* AI Preview Panel */
+    .ai-panel {
+      background: var(--ink);
+      border-radius: var(--radius-xl);
+      padding: var(--space-xl);
+      color: var(--white);
+      position: sticky;
+      top: calc(80px + var(--space-lg));
+    }
+
+    .ai-panel-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .ai-panel-icon {
+      width: 32px; height: 32px;
+      background: rgba(201,168,76,0.15);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .ai-preview-item {
+      margin-bottom: var(--space-lg);
+    }
+
+    .ai-preview-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      margin-bottom: 6px;
+    }
+
+    .ai-preview-value {
+      font-size: 14px;
+      color: rgba(255,255,255,0.85);
+      font-weight: 500;
+    }
+
+    .ai-preview-value.empty { color: rgba(255,255,255,0.2); font-style: italic; font-weight: 300; }
+
+    .ai-sla-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .ai-sla-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--gold);
+      transition: width 0.5s var(--ease);
+    }
+
+    .ai-thinking {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--gold);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .ai-thinking.show { opacity: 1; }
+
+    .ai-dots span {
+      display: inline-block;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: dot-bounce 1.2s infinite;
+    }
+    .ai-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .ai-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dot-bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* Success State */
+    .success-overlay {
+      display: none;
+      text-align: center;
+      padding: var(--space-2xl);
+    }
+
+    .success-overlay.show { display: block; animation: fadeIn 0.5s var(--ease); }
+
+    .success-icon {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(122,158,138,0.1);
+      border: 2px solid var(--sage);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto var(--space-xl);
+      color: var(--sage);
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+    @media (max-width: 900px) {
+      .submit-layout { grid-template-columns: 1fr; }
+      .ai-panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+    </div>
+    <span class="nav-brand">Resolve</span>
+  </div>
+  <div class="nav-actions">
+    <span id="nav-user-name" style="font-size:13px;color:var(--ash);"></span>
+    <a href="user-dashboard.html" class="btn btn-ghost btn-sm">My Dashboard</a>
+    <button onclick="logout();window.location.href='user-login.html'" class="btn btn-outline btn-sm">Sign Out</button>
+  </div>
+</nav>
+
+<div class="submit-layout">
+  <!-- FORM SIDE -->
+  <div>
+    <div class="submit-header">
+      <a href="user-dashboard.html" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ash);margin-bottom:var(--space-lg);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        Back to Dashboard
+      </a>
+      <div class="section-label">New Complaint</div>
+      <h1 style="font-size:36px;font-weight:300;margin-bottom:8px;">Tell us what happened</h1>
+      <p style="font-size:15px;color:var(--ash);">Our AI will analyse and categorise your complaint automatically.</p>
+    </div>
+
+    <!-- STEP INDICATOR -->
+    <div class="step-indicator">
+      <div class="step done" id="step-1">
+        <div class="step-num">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        Account Verified
+      </div>
+      <div class="step-line"></div>
+      <div class="step active" id="step-2">
+        <div class="step-num">2</div>
+        Complaint Details
+      </div>
+      <div class="step-line"></div>
+      <div class="step" id="step-3">
+        <div class="step-num">3</div>
+        Confirmation
+      </div>
+    </div>
+
+    <div class="submit-card" id="form-card">
+      <div class="complaint-form" id="the-form">
+        <div class="form-group">
+          <label class="form-label">Complaint Subject *</label>
+          <input type="text" id="f-subject" class="form-input" placeholder="Brief description of your issue" maxlength="100" oninput="onInput()">
+          <div class="char-count" id="subject-count">0 / 100</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Product / Service *</label>
+            <select id="f-product" class="form-select" onchange="onInput()">
+              <option value="">Select product</option>
+              <option>Mobile App</option>
+              <option>Web Platform</option>
+              <option>Premium Plan</option>
+              <option>Billing & Payments</option>
+              <option>Customer Support</option>
+              <option>Delivery</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Severity</label>
+            <select id="f-severity" class="form-select" onchange="onInput()">
+              <option value="Low">Low — Minor inconvenience</option>
+              <option value="Medium" selected>Medium — Affecting usage</option>
+              <option value="High">High — Critical issue</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Detailed Description *</label>
+          <textarea id="f-description" class="form-textarea" placeholder="Please describe your complaint in detail. Include dates, reference numbers, and what outcome you're looking for..." maxlength="1000" rows="5" oninput="onDescInput()"></textarea>
+          <div class="char-count" id="desc-count">0 / 1000</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Preferred Resolution</label>
+          <select id="f-resolution" class="form-select">
+            <option value="">Select expected outcome</option>
+            <option>Refund or Credit</option>
+            <option>Replacement or Fix</option>
+            <option>Apology & Acknowledgement</option>
+            <option>Process Improvement</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div id="submit-error" class="form-error"></div>
+
+        <div style="display:flex;gap:var(--space-md);margin-top:var(--space-sm);">
+          <a href="user-dashboard.html" class="btn btn-outline" style="flex:0 0 auto;">Cancel</a>
+          <button class="btn btn-primary btn-lg" style="flex:1;" onclick="handleSubmit()">
+            Submit Complaint
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- SUCCESS -->
+      <div class="success-overlay" id="success-view">
+        <div class="success-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <h2 style="font-size:28px;font-weight:300;margin-bottom:var(--space-sm);">Complaint Submitted</h2>
+        <p id="success-ref" style="font-size:14px;color:var(--ash);margin-bottom:var(--space-xl);"></p>
+        <div style="display:flex;gap:var(--space-md);justify-content:center;">
+          <a href="user-dashboard.html" class="btn btn-primary btn-lg">View Dashboard</a>
+          <button onclick="resetForm()" class="btn btn-outline btn-lg">Submit Another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI PANEL -->
+  <div class="ai-panel">
+    <div class="ai-panel-header">
+      <div class="ai-panel-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--white);">AI Analysis</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.35);">Updating in real time</div>
+      </div>
+    </div>
+
+    <div class="ai-thinking" id="ai-thinking">
+      <div class="ai-dots"><span></span><span></span><span></span></div>
+      Analysing input...
+    </div>
+
+    <div class="ai-preview-item">
+      <div class="ai-preview-label">Category Detected</div>
+      <div class="ai-preview-value empty" id="ai-category">Awaiting input…</div>
+    </div>
+
+    <div class="ai-preview-item">
+      <div class="ai-preview-label">Sentiment</div>
+      <div class="ai-preview-value empty" id="ai-sentiment">—</div>
+    </div>
+
+    <div class="ai-preview-item">
+      <div class="ai-preview-label">Priority</div>
+      <div class="ai-preview-value empty" id="ai-priority">—</div>
+    </div>
+
+    <div class="ai-preview-item">
+      <div class="ai-preview-label">Expected SLA</div>
+      <div class="ai-preview-value empty" id="ai-sla">—</div>
+      <div class="ai-sla-bar">
+        <div class="ai-sla-fill" id="ai-sla-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="ai-preview-item">
+      <div class="ai-preview-label">Similar Complaints</div>
+      <div class="ai-preview-value empty" id="ai-similar">—</div>
+    </div>
+
+    <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:var(--space-lg);margin-top:var(--space-md);">
+      <div style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.25);margin-bottom:var(--space-sm);">Note</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.35);line-height:1.6;">All complaints are reviewed by a human agent within the SLA window.</div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Auth guard
+  const session = getSession();
+  if (!session) window.location.href = 'user-login.html';
+  else document.getElementById('nav-user-name').textContent = session.name;
+
+  let aiTimeout = null;
+
+  function onInput() {
+    const subject = document.getElementById('f-subject').value;
+    const sub = document.getElementById('subject-count');
+    sub.textContent = `${subject.length} / 100`;
+
+    clearTimeout(aiTimeout);
+    if (subject.length > 5) {
+      document.getElementById('ai-thinking').classList.add('show');
+      aiTimeout = setTimeout(() => updateAI(subject), 600);
+    }
+  }
+
+  function onDescInput() {
+    const desc = document.getElementById('f-description').value;
+    document.getElementById('desc-count').textContent = `${desc.length} / 1000`;
+    onInput();
+  }
+
+  const categoryMap = {
+    billing: 'Billing', payment: 'Billing', charge: 'Billing', invoice: 'Billing', refund: 'Billing',
+    app: 'Technical', crash: 'Technical', error: 'Technical', bug: 'Technical', login: 'Technical', update: 'Technical',
+    slow: 'Performance', speed: 'Performance', loading: 'Performance', lag: 'Performance',
+    service: 'Service Quality', support: 'Service Quality', response: 'Service Quality', wait: 'Service Quality',
+    delivery: 'Delivery', shipping: 'Delivery', package: 'Delivery', courier: 'Delivery',
+  };
+
+  function updateAI(text) {
+    document.getElementById('ai-thinking').classList.remove('show');
+
+    let category = 'General';
+    const lc = text.toLowerCase();
+    for (const [k, v] of Object.entries(categoryMap)) {
+      if (lc.includes(k)) { category = v; break; }
+    }
+
+    const severity = document.getElementById('f-severity').value || 'Medium';
+    const slaMap = { High: '3 business days', Medium: '5 business days', Low: '7 business days' };
+    const barMap = { High: '85%', Medium: '60%', Low: '35%' };
+    const sentimentOptions = ['Frustrated', 'Annoyed', 'Concerned', 'Dissatisfied'];
+    const sentiment = sentimentOptions[Math.floor(lc.length % sentimentOptions.length)];
+    const similar = Math.floor(Math.random() * 8) + 1;
+
+    const cat = document.getElementById('ai-category');
+    cat.textContent = category;
+    cat.classList.remove('empty');
+
+    const sent = document.getElementById('ai-sentiment');
+    sent.textContent = sentiment;
+    sent.classList.remove('empty');
+
+    const pri = document.getElementById('ai-priority');
+    pri.textContent = severity + ' Priority';
+    pri.classList.remove('empty');
+
+    const sla = document.getElementById('ai-sla');
+    sla.textContent = slaMap[severity];
+    sla.classList.remove('empty');
+
+    document.getElementById('ai-sla-bar').style.width = barMap[severity];
+
+    const sim = document.getElementById('ai-similar');
+    sim.textContent = `${similar} related complaints found`;
+    sim.classList.remove('empty');
+  }
+
+  function handleSubmit() {
+    const subject = document.getElementById('f-subject').value.trim();
+    const product = document.getElementById('f-product').value;
+    const severity = document.getElementById('f-severity').value;
+    const description = document.getElementById('f-description').value.trim();
+    const errorEl = document.getElementById('submit-error');
+
+    errorEl.classList.remove('show');
+
+    if (!subject) { errorEl.textContent = 'Please enter a subject for your complaint.'; errorEl.classList.add('show'); return; }
+    if (!product) { errorEl.textContent = 'Please select a product or service.'; errorEl.classList.add('show'); return; }
+    if (description.length < 20) { errorEl.textContent = 'Please provide a more detailed description (at least 20 characters).'; errorEl.classList.add('show'); return; }
+
+    const complaint = submitComplaint(session.userId, session.name, session.email, { subject, product, severity, description });
+
+    // Update step
+    document.getElementById('step-2').classList.remove('active');
+    document.getElementById('step-2').classList.add('done');
+    document.getElementById('step-2').querySelector('.step-num').innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    document.getElementById('step-3').classList.add('active');
+
+    document.getElementById('the-form').style.display = 'none';
+    document.getElementById('success-ref').innerHTML = `Your reference number is <strong>${complaint.id}</strong>. We'll update you as your complaint progresses.`;
+    document.getElementById('success-view').classList.add('show');
+    showToast('Complaint submitted successfully!');
+  }
+
+  function resetForm() {
+    document.getElementById('the-form').style.display = 'flex';
+    document.getElementById('success-view').classList.remove('show');
+    document.getElementById('f-subject').value = '';
+    document.getElementById('f-product').value = '';
+    document.getElementById('f-description').value = '';
+    document.getElementById('subject-count').textContent = '0 / 100';
+    document.getElementById('desc-count').textContent = '0 / 1000';
+    ['ai-category','ai-sentiment','ai-priority','ai-sla','ai-similar'].forEach(id => {
+      const el = document.getElementById(id);
+      el.classList.add('empty');
+    });
+    document.getElementById('ai-sla-bar').style.width = '0%';
+  }
+</script>
+</body>
+</html>
